@@ -14,70 +14,105 @@ function text_entity(string $value): string
     return html_entity_decode($value, ENT_QUOTES, 'UTF-8');
 }
 
-function csv_value(array $record, array $keys): ?string
-{
-    foreach ($keys as $key) {
-        if (array_key_exists($key, $record) && trim((string) $record[$key]) !== '') {
-            return trim((string) $record[$key]);
-        }
-    }
-
-    return null;
-}
-
-function normalize_text(string $value): string
-{
-    $value = preg_replace('/^\xEF\xBB\xBF/', '', $value) ?? $value;
-    return trim($value);
-}
-
-function text_contains(string $haystack, string $needle): bool
-{
-    return $needle !== '' && strpos($haystack, $needle) !== false;
-}
-
 function normalize_csv(string $csv): string
 {
-    $sample = substr($csv, 0, 4096);
-    if (function_exists('mb_detect_encoding') && function_exists('mb_convert_encoding')) {
-        $encoding = mb_detect_encoding($sample, ['UTF-8', 'BIG5', 'CP950', 'ISO-8859-1'], true);
-        if ($encoding && strtoupper($encoding) !== 'UTF-8') {
-            return mb_convert_encoding($csv, 'UTF-8', $encoding);
-        }
+    // The government feed is UTF-8. Validate all bytes instead of sampling;
+    // a sliced sample can end inside a multibyte character.
+    if (preg_match('//u', $csv) !== 1) {
+        throw new RuntimeException('Calendar CSV is not valid UTF-8; import aborted.');
     }
-
-    return $csv;
+    return preg_replace('/^\xEF\xBB\xBF/', '', $csv) ?? $csv;
 }
 
 function normalize_calendar_date(string $rawDate): ?DateTime
 {
-    $date = preg_replace('/[^0-9]/', '', $rawDate);
-    if (!is_string($date) || $date === '') {
+    $date = str_replace('-', '', trim($rawDate));
+    if (!preg_match('/^\d{8}$/D', $date)) {
         return null;
     }
-
-    if (strlen($date) === 7) {
-        $date = ((int) substr($date, 0, 3) + 1911) . substr($date, 3);
-    }
-
-    if (strlen($date) !== 8) {
+    $year = (int) substr($date, 0, 4);
+    $month = (int) substr($date, 4, 2);
+    $day = (int) substr($date, 6, 2);
+    if ($year < 2000 || $year > 2100 || !checkdate($month, $day, $year)) {
         return null;
     }
-
-    $calendarDate = DateTime::createFromFormat('Ymd', $date);
-    return $calendarDate instanceof DateTime ? $calendarDate : null;
+    return DateTime::createFromFormat('!Ymd', $date) ?: null;
 }
 
-function detect_row_date(array $record): ?DateTime
+function parse_calendar_csv(string $csv): array
 {
-    foreach ($record as $value) {
-        $date = normalize_calendar_date((string) $value);
-        if ($date instanceof DateTime) {
-            return $date;
+    $handle = fopen('php://temp', 'r+');
+    if ($handle === false) {
+        throw new RuntimeException('Cannot open temporary CSV stream.');
+    }
+    $records = [];
+    try {
+        fwrite($handle, normalize_csv($csv));
+        rewind($handle);
+        $headers = fgetcsv($handle, 0, ',', '"', '');
+        if ($headers === false) {
+            throw new RuntimeException('Invalid CSV header.');
+        }
+        $headers = array_map(static fn($header): string => trim((string) $header), $headers);
+        $required = ['date', 'year', 'name', 'isholiday', 'holidaycategory', 'description'];
+        if (count($headers) !== count(array_unique($headers)) || array_diff($required, $headers)) {
+            throw new RuntimeException('Unexpected government calendar CSV schema; import aborted.');
+        }
+        $yes = text_entity('&#26159;');
+        $no = text_entity('&#21542;');
+        $makeup = text_entity('&#35036;&#34892;&#19978;&#29677;');
+        while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+            if ($row === [null]) {
+                continue;
+            }
+            if (count($row) !== count($headers)) {
+                throw new RuntimeException('Calendar CSV row has incorrect column count.');
+            }
+            $record = array_combine($headers, array_map(static fn($value): string => trim((string) $value), $row));
+            $date = normalize_calendar_date($record['date']);
+            if (!$date || (string) $date->format('Y') !== $record['year']) {
+                throw new RuntimeException('Invalid government calendar date/year.');
+            }
+            $key = $date->format('Y-m-d');
+            if (isset($records[$key])) {
+                throw new RuntimeException('Duplicate government calendar date: ' . $key);
+            }
+            if (!in_array($record['isholiday'], [$yes, $no], true)) {
+                throw new RuntimeException('Unrecognized holiday flag for ' . $key);
+            }
+            $isHoliday = $record['isholiday'] === $yes;
+            $isMakeupWorkday = strpos($record['holidaycategory'], $makeup) !== false;
+            if ($isHoliday && $isMakeupWorkday) {
+                throw new RuntimeException('Conflicting holiday and makeup flags for ' . $key);
+            }
+            $records[$key] = [
+                'calendar_date' => $key,
+                'year' => (int) $date->format('Y'),
+                'month' => (int) $date->format('n'),
+                'day' => (int) $date->format('j'),
+                'is_holiday' => $isHoliday ? 1 : 0,
+                'is_makeup_workday' => $isMakeupWorkday ? 1 : 0,
+                'title' => $record['name'] !== '' ? $record['name'] : null,
+                'description' => $record['description'] !== '' ? $record['description'] : null,
+            ];
+        }
+    } finally {
+        fclose($handle);
+    }
+    if (!$records) {
+        throw new RuntimeException('No government calendar data; import aborted.');
+    }
+    // A published year must include its weekend entries, including makeup days.
+    foreach (array_unique(array_column($records, 'year')) as $year) {
+        $day = new DateTimeImmutable(sprintf('%04d-01-01', $year));
+        while ((int) $day->format('Y') === $year) {
+            if ((int) $day->format('N') >= 6 && !isset($records[$day->format('Y-m-d')])) {
+                throw new RuntimeException('Incomplete calendar year ' . $year . '; import aborted.');
+            }
+            $day = $day->modify('+1 day');
         }
     }
-
-    return null;
+    return array_values($records);
 }
 
 function download_calendar_csv(string $url): string
@@ -114,24 +149,28 @@ function download_calendar_csv(string $url): string
 }
 
 try {
-    $csv = normalize_csv(download_calendar_csv(GOVERNMENT_CALENDAR_CSV_URL));
-
-    $handle = fopen('php://temp', 'r+');
-    if ($handle === false) {
-        throw new RuntimeException('Cannot open temporary CSV stream.');
+    $dryRun = in_array('--dry-run', $argv ?? [], true);
+    $csvPath = null;
+    foreach ($argv ?? [] as $arg) {
+        if (str_starts_with($arg, '--csv=')) {
+            $csvPath = substr($arg, 6);
+        }
     }
-
-    fwrite($handle, $csv);
-    rewind($handle);
-
-    $headers = fgetcsv($handle);
-    if ($headers === false) {
-        throw new RuntimeException('Invalid CSV header.');
+    $csv = $csvPath !== null ? file_get_contents($csvPath) : download_calendar_csv(GOVERNMENT_CALENDAR_CSV_URL);
+    if (!is_string($csv)) {
+        throw new RuntimeException('Cannot read calendar CSV.');
     }
-    $headers = array_map(static function ($header): string {
-        return normalize_text((string) $header);
-    }, $headers);
-
+    $records = parse_calendar_csv($csv);
+    if ($dryRun) {
+        echo json_encode([
+            'records' => count($records),
+            'holidays' => array_sum(array_column($records, 'is_holiday')),
+            'makeup' => array_sum(array_column($records, 'is_makeup_workday')),
+            'samples' => array_values(array_filter($records, static fn(array $r): bool =>
+                in_array($r['calendar_date'], ['2025-02-08', '2026-01-01', '2026-12-25', '2026-12-26', '2026-12-27', '2027-01-01'], true))),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(0);
+    }
     $pdo = db();
     $pdo->beginTransaction();
 
@@ -151,76 +190,37 @@ try {
           source_updated_at = VALUES(source_updated_at)'
     );
 
-    $dateKeys = ['date', 'Date', text_entity('&#35199;&#20803;&#26085;&#26399;'), text_entity('&#26085;&#26399;')];
-    $holidayKeys = ['isholiday', 'isHoliday', 'IsHoliday', 'ISHOLIDAY', text_entity('&#26159;&#21542;&#25918;&#20551;')];
-    $holidayCategoryKeys = ['holidaycategory', 'holidayCategory', 'HolidayCategory', text_entity('&#21608;&#26411;&#20551;&#26399;&#31561;')];
-    $descriptionKeys = ['description', 'Description', text_entity('&#20633;&#35387;'), text_entity('&#35498;&#26126;')];
-    $titleKeys = ['name', 'Name', 'title', 'Title', text_entity('&#31680;&#26085;&#21517;&#31281;'), text_entity('&#20551;&#26085;&#21517;&#31281;')];
-    $yesText = text_entity('&#26159;');
-    $holidayTextMatch = text_entity('&#25918;&#20551;');
-    $makeupWorkdayText = text_entity('&#35036;&#34892;&#19978;&#29677;');
-    $makeupText = text_entity('&#35036;&#29677;');
     $sourceName = text_entity('&#26032;&#21271;&#24066;&#25919;&#24220;&#36039;&#26009;&#38283;&#25918;&#24179;&#33274;');
-
-    while (($row = fgetcsv($handle)) !== false) {
-        $row = array_map(static function ($value): string {
-            return normalize_text((string) $value);
-        }, $row);
-        $record = array_combine($headers, $row);
-        if (!is_array($record)) {
-            continue;
-        }
-
-        $rawDate = csv_value($record, $dateKeys);
-        $calendarDate = $rawDate !== null ? normalize_calendar_date($rawDate) : detect_row_date($record);
-        if (!$calendarDate) {
-            continue;
-        }
-
-        $holidayText = csv_value($record, $holidayKeys) ?? '';
-        $holidayCategory = csv_value($record, $holidayCategoryKeys) ?? '';
-        $description = csv_value($record, $descriptionKeys) ?? '';
-        $title = csv_value($record, $titleKeys) ?? '';
-
-        $isHoliday = in_array($holidayText, ['1', $yesText, $holidayTextMatch], true)
-            || in_array($holidayCategory, ['1', $yesText, $holidayTextMatch], true)
-            || text_contains($holidayCategory, $holidayTextMatch)
-            || text_contains($description, $holidayTextMatch);
-        $isMakeupWorkday = text_contains($description, $makeupWorkdayText)
-            || text_contains($description, $makeupText)
-            || text_contains($holidayCategory, $makeupWorkdayText)
-            || text_contains($holidayCategory, $makeupText);
-
+    foreach ($records as $record) {
         $stmt->execute([
-            ':calendar_date' => $calendarDate->format('Y-m-d'),
-            ':year' => (int) $calendarDate->format('Y'),
-            ':month' => (int) $calendarDate->format('n'),
-            ':day' => (int) $calendarDate->format('j'),
-            ':is_holiday' => $isHoliday ? 1 : 0,
-            ':is_makeup_workday' => $isMakeupWorkday ? 1 : 0,
+            ':calendar_date' => $record['calendar_date'],
+            ':year' => $record['year'],
+            ':month' => $record['month'],
+            ':day' => $record['day'],
+            ':is_holiday' => $record['is_holiday'],
+            ':is_makeup_workday' => $record['is_makeup_workday'],
             ':source_type' => 'csv',
             ':source_name' => $sourceName,
-            ':title' => $title !== '' ? $title : null,
-            ':description' => $description !== '' ? $description : null,
+            ':title' => $record['title'],
+            ':description' => $record['description'],
             ':source_url' => GOVERNMENT_CALENDAR_CSV_URL,
             ':source_updated_at' => date('Y-m-d H:i:s'),
         ]);
-
         $recordsProcessed++;
     }
-
-    fclose($handle);
     $pdo->commit();
     $status = 'success';
-    $message = $recordsProcessed > 0
-        ? 'Sync completed.'
-        : 'Sync completed but no records were imported. Headers: ' . implode(', ', array_slice($headers, 0, 12));
+    $message = 'Sync completed.';
 } catch (Throwable $exception) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
 
     $message = $exception->getMessage();
+    if ($dryRun ?? false) {
+        fwrite(STDERR, $message . PHP_EOL);
+        exit(1);
+    }
 } finally {
     try {
         db()->prepare(
@@ -240,3 +240,4 @@ try {
 }
 
 echo sprintf("[%s] %s records=%d\n", $status, $message, $recordsProcessed);
+exit($status === 'success' ? 0 : 1);
