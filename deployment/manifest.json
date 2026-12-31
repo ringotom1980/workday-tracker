@@ -45,6 +45,7 @@
   "includes/layout/bottom-nav.php",
   "includes/layout/header.php",
   "includes/mail.php",
+  "includes/password-reset.php",
   "includes/response.php",
   "index.php",
   "leaderboard.php",

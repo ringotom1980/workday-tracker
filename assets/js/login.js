@@ -1,6 +1,55 @@
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.querySelector('#login-form');
   const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  if (!form) {
+    const forgot = document.querySelector('#forgot-form');
+    const reset = document.querySelector('#reset-form');
+    const notice = document.querySelector('#reset-notice');
+    const active = forgot || reset;
+    if (!active || !notice) return;
+    // Read the secret from the fragment, then remove it from browser history.
+    const secret = reset ? location.hash.slice(1).match(/^([1-9][0-9]{0,9})\.([a-f0-9]{64})$/) : null;
+    if (reset && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    const button = active.querySelector('button[type="submit"]');
+    if (reset && !secret) {
+      notice.textContent = '重設連結無效或已失效，請重新申請。';
+      button.disabled = true;
+      return;
+    }
+    active.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const fields = new FormData(active);
+      button.disabled = true;
+      notice.textContent = '';
+      try {
+        if (forgot) {
+          await Api.post('/api/auth.php?action=forgot_password', {
+            email: fields.get('email'), csrf_token: token
+          });
+          notice.textContent = '若此信箱已註冊且帳號可使用，系統將寄出重設密碼連結。請查看收件匣及垃圾郵件，60 秒後可再申請。';
+          window.setTimeout(() => { button.disabled = false; }, 60000);
+          return;
+        }
+        if (fields.get('password') !== fields.get('confirm_password')) {
+          throw new Error('兩次新密碼不一致。');
+        }
+        await Api.post('/api/auth.php?action=reset_password', {
+          id: secret[1], token: secret[2], password: fields.get('password'),
+          confirm_password: fields.get('confirm_password'), csrf_token: token
+        });
+        try { localStorage.removeItem('workday.login.password'); } catch (_) {}
+        notice.textContent = '密碼已更新，請使用新密碼登入。';
+        active.reset();
+        window.setTimeout(() => { location.href = '/login.php'; }, 1800);
+        return;
+      } catch (error) {
+        notice.textContent = error.message || '操作失敗，請稍後再試。';
+        button.disabled = false;
+      }
+    });
+    return;
+  }
   const identifierInput = document.querySelector('#identifier');
   const passwordInput = document.querySelector('#password');
   const rememberAccount = document.querySelector('#remember-account');
