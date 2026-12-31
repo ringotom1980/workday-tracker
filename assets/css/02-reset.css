@@ -12,13 +12,12 @@ body {
 body {
   margin: 0;
   background: radial-gradient(ellipse at 15% 0%, #f9fafb 0%, transparent 52%), radial-gradient(ellipse at 100% 65%, #d9e0e7 0%, transparent 52%), #e8ebef;
-  background-attachment: fixed;
+  background-attachment: scroll;
   color: var(--color-text);
   font-family: var(--font-main);
   font-size: var(--text-md);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 button,
@@ -47,5 +46,5 @@ body {
   background: radial-gradient(ellipse at 15% -8%,#f8fafb 0%,transparent 47%),
               radial-gradient(ellipse at 94% 42%,rgba(255,255,255,.77) 0%,transparent 40%),
               linear-gradient(146deg,#c3cad0 4%,#e0e4e8 48%,#a1aab4 100%);
-  background-attachment: fixed;
+  background-attachment: scroll;
 }

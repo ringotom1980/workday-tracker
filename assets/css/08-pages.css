@@ -593,9 +593,9 @@
   color:#f5f8fb;border:1px solid rgba(255,255,255,.33);
   background:linear-gradient(145deg,rgba(255,255,255,.20),rgba(255,255,255,.07));
   box-shadow:0 5px 9px -5px rgba(7,14,22,.6),inset 0 1px 1px rgba(255,255,255,.29);
-  transition:transform 160ms var(--ease-touch),box-shadow 180ms ease;
+  transition:transform 120ms var(--ease-touch);
 }
-.work-log-page #selected-date-button::after { display:inline-block;transition:transform 220ms var(--ease-release); }
+.work-log-page #selected-date-button::after { display:inline-block;transition:transform 150ms var(--ease-release); }
 .work-log-page #selected-date-button[aria-expanded="true"]::after { transform:rotate(180deg); }
 .work-type-grid { gap:10px; }
 .work-log-page .work-type-button {
@@ -607,7 +607,7 @@
   text-shadow:0 1px 3px rgba(8,16,22,.25);
 }
 .work-log-page .work-type-button small { color:#dee6ee; }
-.work-log-page .work-type-button svg { transition:transform 260ms var(--ease-release); }
+.work-log-page .work-type-button svg { transition:transform 160ms var(--ease-release); }
 .work-log-page .work-type-button.is-active {
   color:#1e2934;
   background:linear-gradient(155deg,#fff 0%,#e9eef3 44%,#c6d2de 100%);
@@ -619,7 +619,7 @@
 .work-log-page .work-type-button.is-active::after {
   content:"";position:absolute;right:7px;top:7px;width:18px;height:18px;border-radius:50%;
   background:#344c60 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat;
-  animation:check-in 280ms var(--ease-release) both;
+  animation:check-in 180ms var(--ease-release) both;
   box-shadow:0 2px 4px rgba(29,41,53,.2);
 }
 .work-log-page .work-type-button:active:not(:disabled),.work-log-page .work-type-button.is-saving {
@@ -627,7 +627,7 @@
   box-shadow:inset 0 4px 10px rgba(6,15,26,.38),0 1px 0 rgba(255,255,255,.12);
 }
 .work-log-page .work-type-button:disabled { opacity:1; }
-.work-log-page .work-type-button.is-saving { animation:saving-breathe 1.1s ease-in-out infinite; }
+.work-log-page .work-type-button.is-saving { opacity:.82; }
 .work-log-page .work-type-button.is-active svg { transform:scale(1.10); }
 .work-log-page .work-type-button:focus-visible,.work-log-page .date-picker-trigger:focus-visible { outline-color:#e1ecf7; }
 #selected-date-button:focus-visible { outline-color:#e1ecf7; }
@@ -639,8 +639,8 @@
   box-shadow:inset 0 1px 1px white,inset 0 -1px 2px rgba(77,94,110,.1),0 4px 7px -5px rgba(35,45,55,.34);
 }
 .date-picker-panel { color:var(--color-text);background:linear-gradient(155deg,#f9fbfd,#dbe3ea);box-shadow:0 12px 24px -12px rgba(5,15,25,.52),inset 0 1px rgba(255,255,255,.95); }
-.date-picker-panel:not(.hidden) { animation:panel-arrive 310ms var(--ease-release) both; }
-.date-picker-day { transition:transform 160ms var(--ease-touch),box-shadow 180ms ease;box-shadow:var(--shadow-control); }
+.date-picker-panel:not(.hidden) { animation:panel-arrive 180ms var(--ease-release) both; }
+.date-picker-day { transition:transform 120ms var(--ease-touch);box-shadow:var(--shadow-control); }
 .date-picker-day.is-selected { box-shadow:var(--metal-edge),0 4px 7px -3px rgba(25,35,49,.35); }
 .stats-calendar-day {
   background:linear-gradient(153deg,rgba(255,255,255,.69),rgba(229,235,240,.74));
@@ -709,3 +709,8 @@
   box-shadow:inset 0 0 0 1px #526173,var(--shadow-control);
 }
 .date-picker-day.is-makeup.is-selected small { color:var(--color-text); }
+
+/* Pending statistics no longer cover the entire app or block navigation. */
+.stats-toolbar button:disabled { opacity:.48; cursor:wait; }
+.work-stats-page[aria-busy="true"] .stats-toolbar .text-muted { color:#536476; }
+.work-log-page .work-type-button:disabled:not(.is-saving) { opacity:.65; }

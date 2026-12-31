@@ -16,9 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateResult(id, value) {
     const element = document.querySelector(id);
     if (hasRendered && element.textContent !== value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      element.classList.remove('motion-confirm');
-      void element.offsetWidth;
-      element.classList.add('motion-confirm');
+      UI.motion(element, 'number');
     }
     element.textContent = value;
   }
