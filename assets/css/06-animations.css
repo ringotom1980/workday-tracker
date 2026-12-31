@@ -13,7 +13,7 @@
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid rgba(255,255,255,.18);
+  border: 3px solid rgba(53,64,78,.16);
   border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: spin .75s linear infinite;
@@ -21,6 +21,19 @@
 
 .skeleton {
   border-radius: var(--radius-sm);
-  background: rgba(255,255,255,.08);
+  background: rgba(53,64,78,.08);
   animation: pulse 1.2s ease-in-out infinite;
 }
+
+@keyframes page-arrive { from { opacity:.65;transform:translateY(9px); } to { opacity:1;transform:translateY(0); } }
+@keyframes icon-settle { 0%{ transform:translateY(3px) scale(.9); } 56%{ transform:translateY(-2px) scale(1.09); } 100%{ transform:translateY(0) scale(1); } }
+@keyframes panel-arrive { from { opacity:0;transform:translateY(-7px) scale(.985); } to { opacity:1;transform:translateY(0) scale(1); } }
+@keyframes toast-arrive { from {opacity:0;transform:translate(-50%,12px) scale(.96);} to {opacity:1;transform:translate(-50%,0) scale(1);} }
+@keyframes number-confirm { 0%{ opacity:.65;transform:translateY(5px) scale(.97); } 65%{opacity:1;transform:translateY(-1px) scale(1.035);} 100%{ opacity:1;transform:translateY(0) scale(1); } }
+@keyframes check-in { from {opacity:0;transform:scale(.45);} to {opacity:1;transform:scale(1);} }
+@keyframes month-back { from{opacity:.5;transform:translateX(-13px);}to{opacity:1;transform:translateX(0);} }
+@keyframes month-next { from{opacity:.5;transform:translateX(13px);}to{opacity:1;transform:translateX(0);} }
+@keyframes saving-breathe { 50% { box-shadow:inset 0 2px 6px rgba(10,20,30,.35),0 0 0 2px rgba(255,255,255,.55); } }
+.motion-confirm { animation:number-confirm 360ms var(--ease-release) both; }
+.month-back { animation:month-back 300ms var(--ease-release) both; }
+.month-next { animation:month-next 300ms var(--ease-release) both; }

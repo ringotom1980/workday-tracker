@@ -7,12 +7,13 @@ p {
 
 .page-title {
   font-size: var(--text-xxl);
-  font-weight: 800;
+  font-weight: 740;
+  letter-spacing: -.045em;
 }
 
 .section-title {
   font-size: var(--text-xl);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .text-muted {

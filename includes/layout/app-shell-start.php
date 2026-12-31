@@ -8,7 +8,7 @@ require_once __DIR__ . '/../helpers.php';
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070B1A">
+  <meta name="theme-color" content="#e8ebef">
   <title><?= e($pageTitle ?? APP_NAME) ?></title>
   <link rel="stylesheet" href="<?= css('/assets/css/01-tokens.css') ?>">
   <link rel="stylesheet" href="<?= css('/assets/css/02-reset.css') ?>">

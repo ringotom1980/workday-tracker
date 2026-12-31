@@ -38,9 +38,9 @@ include __DIR__ . '/includes/layout/app-shell-start.php';
         <div class="date-picker-grid" id="date-picker-grid"></div>
       </div>
       <div class="work-type-grid" role="group" aria-label="&#29677;&#21029;">
-        <button class="btn btn-secondary btn-lg work-type-button" type="button" data-work-type="full_day">&#25972;&#26085;&#29677;</button>
-        <button class="btn btn-secondary btn-lg work-type-button" type="button" data-work-type="half_day">&#21322;&#26085;&#29677;</button>
-        <button class="btn btn-secondary btn-lg work-type-button" type="button" data-work-type="night">&#22812;&#29677;</button>
+        <button class="btn btn-secondary btn-lg work-type-button" type="button" data-work-type="full_day" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span>&#25972;&#26085;&#29677;</span><small>1 天</small></button>
+        <button class="btn btn-secondary btn-lg work-type-button" type="button" data-work-type="half_day" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18" fill="currentColor" opacity=".24"/></svg><span>&#21322;&#26085;&#29677;</span><small>0.5 天</small></button>
+        <button class="btn btn-secondary btn-lg work-type-button" type="button" data-work-type="night" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.8 8.8 0 0 1 9.5 3a9 9 0 1 0 11 11.5Z"/></svg><span>&#22812;&#29677;</span><small>1.5 天</small></button>
       </div>
       <p class="text-muted" id="status-hint">&#40670;&#36984;&#29677;&#21029;&#21363;&#21487;&#32000;&#37636;&#36984;&#23450;&#26085;&#26399;&#65292;&#20877;&#40670;&#19968;&#27425;&#30456;&#21516;&#29677;&#21029;&#21487;&#21462;&#28040;&#12290;</p>
     </div>
