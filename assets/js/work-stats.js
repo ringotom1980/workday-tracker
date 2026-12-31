@@ -1,6 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
   const title = document.querySelector('#stats-month-title');
   const grid = document.querySelector('#stats-calendar-grid');
+  const root = document.querySelector('.work-stats-page');
+  const monthStatus = title.parentElement.querySelector('.text-muted');
+  const monthButtons = [...document.querySelectorAll('[data-month-prev], [data-month-next]')];
+  let loading = false;
+  let renderedMonth = null;
+  monthStatus.setAttribute('role', 'status');
   const selected = new Date();
   let currentYear = selected.getFullYear();
   let currentMonth = selected.getMonth() + 1;
@@ -85,7 +91,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadStats(direction = '') {
-    UI.loading(true);
+    loading = true;
+    root.setAttribute('aria-busy', 'true');
+    monthButtons.forEach(button => button.disabled = true);
+    monthStatus.textContent = `載入 ${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+    if (!renderedMonth) {
+      title.textContent = '尚未載入';
+      for (const id of ['stats-total','stats-record-count','stats-full','stats-half','stats-night'])
+        document.getElementById(id).textContent = '—';
+    }
 
     try {
       const [stats, calendar] = await Promise.all([
@@ -95,23 +109,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
       renderSummary(stats);
       renderCalendar(stats, calendar);
-      grid.classList.remove('month-back', 'month-next');
-      if (direction && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        void grid.offsetWidth;
-        grid.classList.add(direction);
-        const total = document.querySelector('#stats-total');
-        total.classList.remove('motion-confirm');
-        void total.offsetWidth;
-        total.classList.add('motion-confirm');
+      renderedMonth = { year: currentYear, month: currentMonth };
+      monthStatus.textContent = '統計月份';
+      if (direction) {
+        UI.motion(grid, direction);
+        UI.motion(document.querySelector('#stats-total'), 'number');
       }
     } catch (error) {
+      if (renderedMonth) {
+        currentYear = renderedMonth.year;
+        currentMonth = renderedMonth.month;
+      }
+      monthStatus.textContent = '載入失敗，請重試';
       UI.toast(error.message || '\u8f09\u5165\u5931\u6557', 'danger');
     } finally {
-      UI.loading(false);
+      loading = false;
+      root.removeAttribute('aria-busy');
+      monthButtons.forEach(button => button.disabled = false);
     }
   }
 
   document.querySelector('[data-month-prev]')?.addEventListener('click', () => {
+    if (loading) return;
     currentMonth--;
     if (currentMonth < 1) {
       currentMonth = 12;
@@ -121,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.querySelector('[data-month-next]')?.addEventListener('click', () => {
+    if (loading) return;
     currentMonth++;
     if (currentMonth > 12) {
       currentMonth = 1;

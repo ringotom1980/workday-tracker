@@ -31,9 +31,30 @@ window.UI = (() => {
     document.body.appendChild(overlay);
   }
 
+  const activeMotion = new WeakMap();
+  function motion(element, type) {
+    if (!element || typeof element.animate !== 'function' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const number = [
+      { opacity: .8, transform: 'translateY(3px) scale(.985)' },
+      { opacity: 1, transform: 'translateY(0) scale(1)' }
+    ];
+    const horizontal = direction => [
+      { opacity: .72, transform: `translateX(${direction * 8}px)` },
+      { opacity: 1, transform: 'translateX(0)' }
+    ];
+    const frames = type === 'month-back' ? horizontal(-1) :
+                   type === 'month-next' ? horizontal(1) : number;
+    activeMotion.get(element)?.cancel();
+    activeMotion.set(element, element.animate(frames, {
+      duration: type === 'number' ? 180 : 200,
+      easing: 'cubic-bezier(.19,1,.22,1)'
+    }));
+  }
+
   async function confirm(message) {
     return window.confirm(message);
   }
 
-  return { toast, loading, confirm };
+  return { toast, loading, confirm, motion };
 })();

@@ -15,6 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentLog = null;
   let monthLogs = new Map();
   let hasLoaded = false;
+  let loadedDate = null;
+  let busy = false;
   let calendarDirection = '';
   const governmentMonths = new Map();
   const governmentRequests = new Map();
@@ -42,10 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function animateChange(element) {
-    if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    element.classList.remove('motion-confirm');
-    void element.offsetWidth;
-    element.classList.add('motion-confirm');
+    UI.motion(element, 'number');
   }
 
   const labels = {
@@ -70,6 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function setBusy(isBusy) {
+    busy = isBusy;
     buttons.forEach((button) => {
       button.disabled = isBusy;
     });
@@ -122,6 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const button = document.createElement('button');
       const recordedLog = monthLogs.get(dateValue);
       button.type = 'button';
+      button.disabled = busy;
       button.className = 'date-picker-day';
       button.dataset.date = dateValue;
       button.classList.toggle('is-selected', dateValue === selectedDate);
@@ -138,15 +139,13 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedDate = dateValue;
         calendarDate = parseDate(selectedDate);
         updateSelectedDateLabel();
-        renderCalendar();
         toggleCalendar(false);
-        await loadData();
+        await loadSelectedDate();
       });
       calendarGrid.appendChild(button);
     }
     if (calendarDirection) {
-      void calendarGrid.offsetWidth;
-      calendarGrid.classList.add(calendarDirection);
+      UI.motion(calendarGrid, calendarDirection);
       calendarDirection = '';
     }
   }
@@ -189,21 +188,46 @@ document.addEventListener('DOMContentLoaded', () => {
   async function loadData() {
     const { year, month } = selectedParts();
     updateSelectedDateLabel();
-    monthLabel.textContent = `${year}-${String(month).padStart(2, '0')}`;
-
-    const [dayData, monthData] = await Promise.all([
-      Api.get(`/api/work-logs.php?date=${selectedDate}`),
-      Api.get(`/api/work-logs.php?year=${year}&month=${month}`),
-    ]);
-
-    updateSelectedLog(dayData.log);
+    // The month response already contains the selected day's record.
+    const monthData = await Api.get(`/api/work-logs.php?year=${year}&month=${month}`);
+    updateSelectedLog(monthData.logs.find(log => log.work_date === selectedDate) || null);
     updateSummary(monthData);
-    renderCalendar();
+    monthLabel.textContent = `${year}-${String(month).padStart(2, '0')}`;
+    loadedDate = selectedDate;
     hasLoaded = true;
-    refreshCalendarHolidays();
+    if (!panel.classList.contains('hidden')) {
+      renderCalendar();
+      refreshCalendarHolidays();
+    }
+  }
+
+  async function loadSelectedDate() {
+    setBusy(true);
+    if (loadedDate !== selectedDate) {
+      status.textContent = '讀取中';
+      statusHint.textContent = '正在確認選定日期的出勤紀錄。';
+      buttons.forEach(button => {
+        button.classList.remove('is-active', 'btn-primary');
+        button.classList.add('btn-secondary');
+        button.setAttribute('aria-pressed', 'false');
+      });
+    }
+    try {
+      await loadData();
+    } catch (error) {
+      loadedDate = null;
+      updateSelectedLog(null);
+      status.textContent = '尚未載入';
+      statusHint.textContent = '讀取失敗，請再次點選班別重試。';
+      UI.toast(error.message || '載入失敗', 'danger');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveWorkType(workType) {
+    if (busy) return;
+    if (loadedDate !== selectedDate) { await loadSelectedDate(); return; }
     const pressed = buttons.find(button => button.dataset.workType === workType);
     pressed?.classList.add('is-saving');
     setBusy(true);
@@ -222,8 +246,11 @@ document.addEventListener('DOMContentLoaded', () => {
         UI.toast('\u5df2\u5132\u5b58\u7d00\u9304', 'success');
       }
 
+      loadedDate = null;
       await loadData();
     } catch (error) {
+      loadedDate = null;
+      statusHint.textContent = '更新狀態尚未確認，請重新讀取後再操作。';
       UI.toast(error.message || '\u66f4\u65b0\u5931\u6557', 'danger');
     } finally {
       pressed?.classList.remove('is-saving');
@@ -254,7 +281,5 @@ document.addEventListener('DOMContentLoaded', () => {
     button.addEventListener('click', () => saveWorkType(button.dataset.workType));
   });
 
-  loadData().catch((error) => {
-    UI.toast(error.message || '\u8f09\u5165\u5931\u6557', 'danger');
-  });
+  loadSelectedDate();
 });
