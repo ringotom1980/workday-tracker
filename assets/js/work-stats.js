@@ -62,7 +62,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const badges = [];
       if (log) {
-        badges.push(`<span class="calendar-chip calendar-chip-work">${workLabels[log.work_type] || ''}</span>`);
+        const kind = Object.hasOwn(workLabels, log.work_type) ? log.work_type : "";
+        badges.push(`<span class="calendar-chip calendar-chip-work ${kind}">${workLabels[kind] || ''}</span>`);
       } else {
         if (Number(calendarDay?.is_holiday) === 1) {
           badges.push('<span class="calendar-chip calendar-chip-holiday">\u4f11</span>');
@@ -81,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  async function loadStats() {
+  async function loadStats(direction = '') {
     UI.loading(true);
 
     try {
@@ -92,6 +93,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
       renderSummary(stats);
       renderCalendar(stats, calendar);
+      grid.classList.remove('month-back', 'month-next');
+      if (direction && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        void grid.offsetWidth;
+        grid.classList.add(direction);
+        const total = document.querySelector('#stats-total');
+        total.classList.remove('motion-confirm');
+        void total.offsetWidth;
+        total.classList.add('motion-confirm');
+      }
     } catch (error) {
       UI.toast(error.message || '\u8f09\u5165\u5931\u6557', 'danger');
     } finally {
@@ -105,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
       currentMonth = 12;
       currentYear--;
     }
-    loadStats();
+    loadStats('month-back');
   });
 
   document.querySelector('[data-month-next]')?.addEventListener('click', () => {
@@ -114,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
       currentMonth = 1;
       currentYear++;
     }
-    loadStats();
+    loadStats('month-next');
   });
 
   loadStats();

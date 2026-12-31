@@ -6,6 +6,8 @@ window.UI = (() => {
     const element = document.createElement('div');
     element.className = `toast toast-${type}`;
     element.textContent = message;
+    element.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+    element.setAttribute('aria-live', type === 'danger' ? 'assertive' : 'polite');
     document.body.appendChild(element);
 
     window.setTimeout(() => element.remove(), 2800);

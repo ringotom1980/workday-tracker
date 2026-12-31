@@ -21,7 +21,7 @@ if (!$resetPage && is_logged_in()) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070B1A">
+  <meta name="theme-color" content="#e8ebef">
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
   <title><?= e(html_entity_decode('&#30331;&#20837;', ENT_QUOTES, 'UTF-8')) ?>｜<?= e(APP_NAME) ?></title>
   <link rel="stylesheet" href="<?= css('/assets/css/01-tokens.css') ?>">
@@ -84,6 +84,7 @@ if (!$resetPage && is_logged_in()) {
             <p class="form-error" data-error-for="password"></p>
           </div>
 
+          <a class="auth-forgot-link" href="/login.php?mode=forgot">忘記密碼？</a>
           <div class="auth-options">
             <label class="check-option" for="remember-account">
               <input id="remember-account" name="remember_account" type="checkbox">
@@ -99,7 +100,6 @@ if (!$resetPage && is_logged_in()) {
         </form>
 
         <div class="auth-link-row">
-          <a class="btn btn-outline btn-sm" href="/login.php?mode=forgot">忘記密碼？</a>
           <span class="text-muted">&#36996;&#27794;&#26377;&#24115;&#34399;&#65311;</span>
           <a class="btn btn-outline btn-sm" href="/register.php">&#35387;&#20874;&#26032;&#24115;&#34399;</a>
         </div>

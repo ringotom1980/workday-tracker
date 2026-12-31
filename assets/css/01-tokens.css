@@ -1,37 +1,40 @@
 :root {
-  --color-bg: #070B1A;
-  --color-bg-soft: #0B1024;
-  --color-surface: #11182E;
-  --color-surface-2: #18213A;
-  --color-surface-3: #202B48;
-  --color-primary: #4F8CFF;
-  --color-secondary: #8B5CFF;
-  --color-success: #32D583;
-  --color-warning: #FFB020;
-  --color-danger: #FF4D6D;
-  --color-info: #38BDF8;
-  --color-text: #F5F7FA;
-  --color-muted: #9AA4B2;
-  --color-border: rgba(255,255,255,.12);
-  --gradient-primary: linear-gradient(135deg, #4F8CFF, #8B5CFF);
-  --header-height: 64px;
-  --bottom-nav-height: 72px;
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  color-scheme: light;
+  --color-bg: #e8ebef;
+  --color-bg-soft: #f2f4f6;
+  --color-surface: #ffffff;
+  --color-surface-2: #edf0f3;
+  --color-surface-3: #e2e6eb;
+  --color-primary: #35404e;
+  --color-secondary: #65758b;
+  --color-success: #b7ded4;
+  --color-warning: #f0d7a8;
+  --color-danger: #9e3445;
+  --color-info: #d5e2ee;
+  --color-text: #222a35;
+  --color-muted: #566273;
+  --color-border: rgba(73, 89, 108, .18);
+  --glass: rgba(255,255,255,.71);
+  --glass-strong: rgba(249,250,251,.87);
+  --gradient-primary: linear-gradient(145deg, #566273, #303a48);
+  --header-height: 66px;
+  --bottom-nav-height: 68px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
   --radius-xl: 28px;
   --radius-pill: 999px;
-  --shadow-card: 0 12px 32px rgba(0,0,0,.35);
-  --shadow-glow: 0 0 24px rgba(79,140,255,.35);
+  --shadow-card: 0 12px 40px rgba(44,56,69,.08), 0 1px 3px rgba(44,56,69,.05);
+  --shadow-glow: 0 0 0 1px rgba(255,255,255,.65) inset;
   --transition-fast: .15s ease;
   --transition-normal: .25s ease;
-  --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+  --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Noto Sans CJK TC", system-ui, sans-serif;
   --text-xs: 12px;
   --text-sm: 14px;
   --text-md: 16px;
-  --text-lg: 18px;
-  --text-xl: 22px;
-  --text-xxl: 28px;
+  --text-lg: 19px;
+  --text-xl: 24px;
+  --text-xxl: 30px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -39,4 +42,23 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+}
+
+/* Layered titanium: a cool, neutral metal base, optically lifted glass,
+   and a dark instrument surface for the primary attendance control. */
+:root {
+  --color-bg: #c4c9cf;
+  --color-bg-soft: #e4e7ea;
+  --color-primary: #242c35;
+  --color-muted: #465260;
+  --color-text: #202832;
+  --glass: rgba(247,249,251,.72);
+  --glass-strong: rgba(244,247,250,.86);
+  --glass-edge: rgba(255,255,255,.83);
+  --gradient-primary: linear-gradient(155deg,#515e6c 0%,#313b47 43%,#202832 100%);
+  --metal-edge: inset 0 1px 1px rgba(255,255,255,.38), inset 0 -2px 2px rgba(12,19,27,.24);
+  --shadow-card: 0 22px 42px -22px rgba(30,39,50,.52),0 6px 14px -8px rgba(30,39,50,.28),inset 0 1px 1px rgba(255,255,255,.95);
+  --shadow-control: 0 5px 8px -5px rgba(25,35,49,.45), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -1px 2px rgba(59,70,81,.12);
+  --ease-touch: cubic-bezier(.2,.75,.25,1);
+  --ease-release: cubic-bezier(.19,1,.22,1);
 }

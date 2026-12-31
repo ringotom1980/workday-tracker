@@ -14,6 +14,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let calendarDate = parseDate(selectedDate);
   let currentLog = null;
   let monthLogs = new Map();
+  let hasLoaded = false;
+  let calendarDirection = '';
+
+  function animateChange(element) {
+    if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    element.classList.remove('motion-confirm');
+    void element.offsetWidth;
+    element.classList.add('motion-confirm');
+  }
 
   const labels = {
     full_day: '\u6574\u65e5\u73ed',
@@ -40,6 +49,8 @@ document.addEventListener('DOMContentLoaded', () => {
     buttons.forEach((button) => {
       button.disabled = isBusy;
     });
+    selectedDateButton.disabled = isBusy;
+    panel.querySelectorAll('button').forEach(button => { button.disabled = isBusy; });
   }
 
   function selectedParts() {
@@ -56,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateSelectedDateLabel() {
-    selectedDateLabel.textContent = `\u9078\u5b9a\u65e5\u671f\uff1a${selectedDate}`;
+    selectedDateLabel.textContent = "出勤狀態";
     selectedDateButton.textContent = selectedDate;
   }
 
@@ -70,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     calendarTitle.textContent = `${year}-${String(month + 1).padStart(2, '0')}`;
     calendarGrid.innerHTML = '';
+    calendarGrid.classList.remove('month-back', 'month-next');
 
     for (let index = 0; index < offset; index++) {
       const empty = document.createElement('span');
@@ -85,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
       button.className = 'date-picker-day';
       button.dataset.date = dateValue;
       button.classList.toggle('is-selected', dateValue === selectedDate);
+      button.setAttribute('aria-pressed', String(dateValue === selectedDate));
       button.classList.toggle('is-today', dateValue === today);
       button.classList.toggle('has-record', Boolean(recordedLog));
       button.innerHTML = recordedLog
@@ -100,9 +113,15 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       calendarGrid.appendChild(button);
     }
+    if (calendarDirection) {
+      void calendarGrid.offsetWidth;
+      calendarGrid.classList.add(calendarDirection);
+      calendarDirection = '';
+    }
   }
 
   function updateSelectedLog(log) {
+    const changed = hasLoaded && currentLog?.work_type !== log?.work_type;
     currentLog = log;
 
     buttons.forEach((button) => {
@@ -110,8 +129,10 @@ document.addEventListener('DOMContentLoaded', () => {
       button.classList.toggle('btn-primary', isActive);
       button.classList.toggle('btn-secondary', !isActive);
       button.classList.toggle('is-active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
     });
 
+    if (changed) animateChange(status);
     if (!log) {
       status.textContent = '\u5c1a\u672a\u7d00\u9304';
       statusHint.textContent = '\u9ede\u9078\u73ed\u5225\u5373\u53ef\u7d00\u9304\u9078\u5b9a\u65e5\u671f\uff0c\u518d\u9ede\u4e00\u6b21\u76f8\u540c\u73ed\u5225\u53ef\u53d6\u6d88\u3002';
@@ -124,7 +145,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateSummary(data) {
     monthLogs = new Map(data.logs.map((log) => [log.work_date, log]));
-    document.querySelector('#month-total').textContent = Number(data.summary.total_value).toFixed(1);
+    const total = document.querySelector('#month-total');
+    const value = Number(data.summary.total_value).toFixed(1);
+    if (hasLoaded && total.textContent !== value) animateChange(total);
+    total.textContent = value;
     document.querySelector('#month-records').textContent = data.summary.record_count;
     document.querySelector('#month-full').textContent = data.summary.full_day;
     document.querySelector('#month-half').textContent = data.summary.half_day;
@@ -144,10 +168,14 @@ document.addEventListener('DOMContentLoaded', () => {
     updateSelectedLog(dayData.log);
     updateSummary(monthData);
     renderCalendar();
+    hasLoaded = true;
   }
 
   async function saveWorkType(workType) {
+    const pressed = buttons.find(button => button.dataset.workType === workType);
+    pressed?.classList.add('is-saving');
     setBusy(true);
+    root?.setAttribute('aria-busy', 'true');
 
     try {
       if (currentLog?.work_type === workType) {
@@ -166,7 +194,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) {
       UI.toast(error.message || '\u66f4\u65b0\u5931\u6557', 'danger');
     } finally {
+      pressed?.classList.remove('is-saving');
       setBusy(false);
+      root?.removeAttribute('aria-busy');
     }
   }
 
@@ -175,11 +205,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.querySelector('[data-calendar-prev]')?.addEventListener('click', () => {
+    calendarDirection = 'month-back';
     calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1);
     renderCalendar();
   });
 
   document.querySelector('[data-calendar-next]')?.addEventListener('click', () => {
+    calendarDirection = 'month-next';
     calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1);
     renderCalendar();
   });

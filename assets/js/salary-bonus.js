@@ -11,6 +11,17 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentYear = now.getFullYear();
   let currentMonth = now.getMonth() + 1;
   let isLoading = false;
+  let hasRendered = false;
+
+  function updateResult(id, value) {
+    const element = document.querySelector(id);
+    if (hasRendered && element.textContent !== value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      element.classList.remove('motion-confirm');
+      void element.offsetWidth;
+      element.classList.add('motion-confirm');
+    }
+    element.textContent = value;
+  }
 
   function monthText() {
     return `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
@@ -35,12 +46,13 @@ document.addEventListener('DOMContentLoaded', () => {
       secondHalfBonusBaseInput.value = Number(data.settings.second_half_bonus_base || 0) || '';
     }
 
-    document.querySelector('#monthly-work-days').textContent = Number(data.monthly_work_days).toFixed(1);
-    document.querySelector('#first-half-work-days').textContent = Number(data.first_half_work_days).toFixed(1);
-    document.querySelector('#second-half-work-days').textContent = Number(data.second_half_work_days).toFixed(1);
-    document.querySelector('#monthly-salary').textContent = money(data.monthly_salary);
-    document.querySelector('#first-half-bonus').textContent = money(data.first_half_bonus);
-    document.querySelector('#second-half-bonus').textContent = money(data.second_half_bonus);
+    updateResult('#monthly-work-days', Number(data.monthly_work_days).toFixed(1));
+    updateResult('#first-half-work-days', Number(data.first_half_work_days).toFixed(1));
+    updateResult('#second-half-work-days', Number(data.second_half_work_days).toFixed(1));
+    updateResult('#monthly-salary', money(data.monthly_salary));
+    updateResult('#first-half-bonus', money(data.first_half_bonus));
+    updateResult('#second-half-bonus', money(data.second_half_bonus));
+    hasRendered = true;
   }
 
   async function loadData() {

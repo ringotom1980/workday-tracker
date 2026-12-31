@@ -15,7 +15,7 @@ if (is_logged_in()) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070B1A">
+  <meta name="theme-color" content="#e8ebef">
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
   <title><?= e(html_entity_decode('&#35387;&#20874;', ENT_QUOTES, 'UTF-8')) ?>｜<?= e(APP_NAME) ?></title>
   <link rel="stylesheet" href="<?= css('/assets/css/01-tokens.css') ?>">
