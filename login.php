@@ -5,7 +5,13 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/helpers.php';
 
-if (is_logged_in()) {
+$mode = $_GET['mode'] ?? '';
+$resetPage = in_array($mode, ['forgot', 'reset'], true);
+if ($resetPage) {
+    header('Cache-Control: no-store');
+    header('Referrer-Policy: no-referrer');
+}
+if (!$resetPage && is_logged_in()) {
     header('Location: /work-log.php');
     exit;
 }
@@ -36,6 +42,35 @@ if (is_logged_in()) {
           <h1 class="page-title"><?= e(APP_NAME) ?></h1>
         </div>
 
+        <?php if ($mode === 'forgot'): ?>
+        <form class="stack" id="forgot-form" autocomplete="on">
+          <h2 class="page-title">忘記密碼</h2>
+          <p class="text-muted">請輸入註冊時使用的信箱，我們會寄出重設密碼連結。</p>
+          <div class="form-group">
+            <label class="form-label" for="reset-email">註冊信箱</label>
+            <input class="form-control" id="reset-email" name="email" type="email" autocomplete="email" maxlength="150" required>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">寄送重設連結</button>
+          <p id="reset-notice" class="text-muted" role="status" aria-live="polite"></p>
+        </form>
+        <div class="auth-link-row"><a class="btn btn-outline btn-sm" href="/login.php">返回登入</a></div>
+        <?php elseif ($mode === 'reset'): ?>
+        <form class="stack" id="reset-form" autocomplete="on">
+          <h2 class="page-title">設定新密碼</h2>
+          <p class="text-muted">請輸入至少 8 個字元的新密碼，連結只能使用一次。</p>
+          <div class="form-group">
+            <label class="form-label" for="new-password">新密碼</label>
+            <input class="form-control" id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm-password">確認新密碼</label>
+            <input class="form-control" id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">更新密碼</button>
+          <p id="reset-notice" class="text-muted" role="status" aria-live="polite"></p>
+        </form>
+        <div class="auth-link-row"><a class="btn btn-outline btn-sm" href="/login.php?mode=forgot">重新申請連結</a><a class="btn btn-outline btn-sm" href="/login.php">返回登入</a></div>
+        <?php else: ?>
         <form class="stack" id="login-form" autocomplete="on">
           <div class="form-group">
             <label class="form-label" for="identifier">&#24115;&#34399;&#25110;&#20449;&#31665;</label>
@@ -64,9 +99,11 @@ if (is_logged_in()) {
         </form>
 
         <div class="auth-link-row">
+          <a class="btn btn-outline btn-sm" href="/login.php?mode=forgot">忘記密碼？</a>
           <span class="text-muted">&#36996;&#27794;&#26377;&#24115;&#34399;&#65311;</span>
           <a class="btn btn-outline btn-sm" href="/register.php">&#35387;&#20874;&#26032;&#24115;&#34399;</a>
         </div>
+        <?php endif; ?>
       </div>
     </section>
   </main>
