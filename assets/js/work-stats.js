@@ -53,22 +53,24 @@ document.addEventListener('DOMContentLoaded', () => {
       const value = dateValue(currentYear, currentMonth, day);
       const log = logs.get(value);
       const calendarDay = calendarDays.get(value);
+      const flags = DateUtil.calendarFlags(new Date(currentYear, currentMonth - 1, day), calendarDay);
       const cell = document.createElement('div');
       cell.className = 'stats-calendar-day';
       cell.classList.toggle('is-today', value === today);
       cell.classList.toggle('has-record', Boolean(log));
-      cell.classList.toggle('is-holiday', Number(calendarDay?.is_holiday) === 1);
-      cell.classList.toggle('is-makeup', Number(calendarDay?.is_makeup_workday) === 1);
+      cell.classList.toggle('is-holiday', flags.holiday);
+      cell.classList.toggle('is-makeup', flags.makeup);
+      cell.setAttribute('aria-label', [value, calendarDay?.title, flags.makeup ? '補班日' : flags.holiday ? '休假日' : ''].filter(Boolean).join('，'));
 
       const badges = [];
       if (log) {
         const kind = Object.hasOwn(workLabels, log.work_type) ? log.work_type : "";
         badges.push(`<span class="calendar-chip calendar-chip-work ${kind}">${workLabels[kind] || ''}</span>`);
       } else {
-        if (Number(calendarDay?.is_holiday) === 1) {
+        if (flags.holiday) {
           badges.push('<span class="calendar-chip calendar-chip-holiday">\u4f11</span>');
         }
-        if (Number(calendarDay?.is_makeup_workday) === 1) {
+        if (flags.makeup) {
           badges.push('<span class="calendar-chip calendar-chip-makeup">\u88dc</span>');
         }
       }

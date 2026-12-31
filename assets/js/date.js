@@ -16,5 +16,11 @@ window.DateUtil = (() => {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
-  return { today, monthDays, formatDate };
+  function calendarFlags(date, record) {
+    const makeup = Number(record?.is_makeup_workday) === 1;
+    const weekend = date.getDay() === 0 || date.getDay() === 6;
+    return { makeup, holiday: !makeup && (weekend || Number(record?.is_holiday) === 1) };
+  }
+
+  return { today, monthDays, formatDate, calendarFlags };
 })();

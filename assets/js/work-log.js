@@ -16,6 +16,30 @@ document.addEventListener('DOMContentLoaded', () => {
   let monthLogs = new Map();
   let hasLoaded = false;
   let calendarDirection = '';
+  const governmentMonths = new Map();
+  const governmentRequests = new Map();
+
+  function monthKey(date) {
+    return date.getFullYear() + '-' + (date.getMonth() + 1);
+  }
+
+  async function refreshCalendarHolidays() {
+    const view = new Date(calendarDate);
+    const key = monthKey(view);
+    if (governmentMonths.has(key)) return;
+    if (!governmentRequests.has(key)) {
+      governmentRequests.set(key, Api.get(`/api/calendar.php?year=${view.getFullYear()}&month=${view.getMonth() + 1}`)
+        .then(data => governmentMonths.set(key, new Map(data.days.map(row => [row.calendar_date, row]))))
+        .finally(() => governmentRequests.delete(key)));
+    }
+    try {
+      await governmentRequests.get(key);
+      if (monthKey(calendarDate) === key && !panel.classList.contains('hidden')) renderCalendar();
+    } catch (error) {
+      // Leave the date picker usable if calendar metadata is temporarily unavailable.
+      console.warn('Calendar metadata unavailable', error);
+    }
+  }
 
   function animateChange(element) {
     if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -64,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function toggleCalendar(show = panel.classList.contains('hidden')) {
     panel.classList.toggle('hidden', !show);
     selectedDateButton.setAttribute('aria-expanded', String(show));
+    if (show) { renderCalendar(); refreshCalendarHolidays(); }
   }
 
   function updateSelectedDateLabel() {
@@ -90,7 +115,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     for (let day = 1; day <= daysInMonth; day++) {
-      const dateValue = formatDate(new Date(year, month, day));
+      const date = new Date(year, month, day);
+      const dateValue = formatDate(date);
+      const governmentDay = governmentMonths.get(monthKey(calendarDate))?.get(dateValue);
+      const flags = DateUtil.calendarFlags(date, governmentDay);
       const button = document.createElement('button');
       const recordedLog = monthLogs.get(dateValue);
       button.type = 'button';
@@ -100,6 +128,9 @@ document.addEventListener('DOMContentLoaded', () => {
       button.setAttribute('aria-pressed', String(dateValue === selectedDate));
       button.classList.toggle('is-today', dateValue === today);
       button.classList.toggle('has-record', Boolean(recordedLog));
+      button.classList.toggle('is-holiday', flags.holiday);
+      button.classList.toggle('is-makeup', flags.makeup);
+      button.setAttribute('aria-label', [dateValue, governmentDay?.title, flags.makeup ? '補班日' : flags.holiday ? '休假日' : ''].filter(Boolean).join('，'));
       button.innerHTML = recordedLog
         ? `<span>${day}</span><small>${shortLabels[recordedLog.work_type] || ''}</small>`
         : `<span>${day}</span>`;
@@ -169,6 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateSummary(monthData);
     renderCalendar();
     hasLoaded = true;
+    refreshCalendarHolidays();
   }
 
   async function saveWorkType(workType) {
@@ -208,12 +240,14 @@ document.addEventListener('DOMContentLoaded', () => {
     calendarDirection = 'month-back';
     calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1);
     renderCalendar();
+    refreshCalendarHolidays();
   });
 
   document.querySelector('[data-calendar-next]')?.addEventListener('click', () => {
     calendarDirection = 'month-next';
     calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1);
     renderCalendar();
+    refreshCalendarHolidays();
   });
 
   buttons.forEach((button) => {
